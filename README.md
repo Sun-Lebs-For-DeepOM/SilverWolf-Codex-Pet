@@ -1,5 +1,7 @@
 # 银狼·3D ｜ Silver Wolf for Codex
 
+[![代码许可 MIT](https://img.shields.io/badge/Code-MIT-24734d)](LICENSE)　[银狼角色素材另行说明](ASSETS_NOTICE.md)
+
 在 Windows 桌面上陪你写代码。任务运行时，银狼展开全息终端打字。等你确认时，她会举手提醒。多个任务同时运行时，每完成一个就庆祝一次，然后继续工作。
 
 **[下载安装器 · Windows x64](https://github.com/Sun-Lebs-For-DeepOM/SilverWolf-Codex-Pet/releases/latest/download/SilverWolf-Setup-x64.exe)**　·　[所有版本和校验值](https://github.com/Sun-Lebs-For-DeepOM/SilverWolf-Codex-Pet/releases)　·　[问题反馈](https://github.com/Sun-Lebs-For-DeepOM/SilverWolf-Codex-Pet/issues)
@@ -62,7 +64,13 @@
 ./build.ps1 -Test
 ~~~
 
-输出在 out 目录。完整测试需要可用的 Direct3D 设备，使用独立测试窗口。无显示环境使用 ./build.ps1 -Test -Headless 检查编译、任务状态与安装流程。仓库包含运行时代码、安装器、预编译模型和着色器、原生图集。角色与相关标识归各自权利人所有。
+输出在 out 目录。完整测试需要可用的 Direct3D 设备，使用独立测试窗口。无显示环境使用 ./build.ps1 -Test -Headless 检查编译、任务状态与安装流程。仓库包含运行时代码、安装器、预编译模型和着色器、原生图集。
+
+## 开源许可与角色素材
+
+本项目的程序代码和构建脚本采用 [MIT 许可证](LICENSE)。可以复用、修改、分发和商用代码，分发时请保留版权声明和许可文本。
+
+银狼·3D 是基于《崩坏：星穹铁道》角色的非官方同人作品。角色模型、贴图、图标、动画图集和演示画面不在 MIT 许可范围内。详见[素材来源与授权范围](ASSETS_NOTICE.md)。
 
 ## 版本记录
 
