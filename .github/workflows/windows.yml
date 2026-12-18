@@ -1,0 +1,17 @@
+name: Windows checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and test without a display
+        shell: pwsh
+        run: |
+          g++ --version
+          ./build.ps1 -Test -Headless
