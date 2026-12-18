@@ -1,4 +1,4 @@
-name: Windows checks
+name: Windows character pack
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -7,11 +7,23 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Compile and test without a display
+          path: character
+      - name: Read framework commit
+        id: pin
         shell: pwsh
         run: |
-          g++ --version
-          ./build.ps1 -Test -Headless
+          $sha = (Get-Content -Raw character/framework.lock).Trim()
+          if ($sha -notmatch '\A[0-9a-f]{40}\z') { throw 'Invalid framework commit' }
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v6
+        with:
+          repository: Sun-Lebs-For-DeepOM/Codex-3D-Pet
+          ref: ${{ steps.pin.outputs.sha }}
+          persist-credentials: false
+          path: Codex-3D-Pet
+      - name: Compile and test an independent installer
+        shell: pwsh
+        run: ./character/build.ps1 -Test -Headless
