@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using System.Linq;
 using System.Diagnostics;
 using System.Reflection;
@@ -24,9 +26,40 @@ class Setup {
         using(var b=new MemoryStream()){s.CopyTo(b);return b.ToArray();}
     }
     static bool Same(string path,string name){return File.Exists(path)&&File.ReadAllBytes(path).SequenceEqual(Data(name));}
-    static dynamic Shortcut(string path){
-        dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        return shell.CreateShortcut(path);
+    // IShellLinkW keeps paths in Unicode even when the system ANSI code page is Western.
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ILink {
+        void GetPath([Out,MarshalAs(UnmanagedType.LPWStr)] StringBuilder text,int size,IntPtr data,uint flags);
+        void GetIDList(out IntPtr list);
+        void SetIDList(IntPtr list);
+        void GetDescription(IntPtr buffer,int size);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string value);
+        void GetWorkingDirectory(IntPtr buffer,int size);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+        void GetArguments(IntPtr buffer,int size);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+        void GetHotkey(out short key);
+        void SetHotkey(short key);
+        void GetShowCmd(out int cmd);
+        void SetShowCmd(int cmd);
+        void GetIconLocation(IntPtr path,int size,out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path,int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path,uint flags);
+        void Resolve(IntPtr hwnd,uint flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+    }
+    string Shortcut(bool create){
+        var shell=(ILink)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
+        try{
+            var file=(IPersistFile)shell;
+            if(create){
+                shell.SetPath(FileAt(exe));shell.SetWorkingDirectory(app);
+                file.Save(link,true);
+            }else file.Load(link,0);
+            var path=new StringBuilder(4096);
+            shell.GetPath(path,path.Capacity,IntPtr.Zero,4);
+            return path.ToString();
+        }finally{Marshal.ReleaseComObject(shell);}
     }
     static void Prune(string dir){
         if(Directory.Exists(dir)&&!Directory.EnumerateFileSystemEntries(dir).Any()&&
@@ -54,10 +87,9 @@ class Setup {
             }
             write(FileAt(marker),Encoding.ASCII.GetBytes(existing?"shared":"owned"));
             if(startup){
-                dynamic l=Shortcut(link);
-                l.TargetPath=FileAt(exe);l.WorkingDirectory=app;l.Save();
+                Shortcut(true);
                 created.Push(link);
-                if(!File.Exists(link))throw new IOException("无法创建启动快捷方式。");
+                if(!File.Exists(link)||!String.Equals(Shortcut(false),FileAt(exe),StringComparison.OrdinalIgnoreCase))throw new IOException("无法创建启动快捷方式。");
             }
         }catch{
             foreach(var file in created)File.Delete(file);
@@ -68,7 +100,7 @@ class Setup {
     void Remove(){
         string pet=Pet(File.ReadAllText(FileAt(config),Encoding.Unicode));
         if(File.Exists(FileAt(exe))&&!Same(FileAt(exe),exe))throw new IOException("程序版本不匹配，请用安装时的版本卸载。");
-        if(File.Exists(link)&&String.Equals((string)Shortcut(link).TargetPath,FileAt(exe),StringComparison.OrdinalIgnoreCase))File.Delete(link);
+        if(File.Exists(link)&&String.Equals(Shortcut(false),FileAt(exe),StringComparison.OrdinalIgnoreCase))File.Delete(link);
         File.Delete(FileAt(exe));
         if(File.ReadAllText(FileAt(marker))=="owned"){
             foreach(string n in art){
